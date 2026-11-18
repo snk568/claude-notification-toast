@@ -1,0 +1,7 @@
+{
+  "uuid": "claude-toaster@local",
+  "name": "Claude Toaster focus helper",
+  "description": "Tells Claude Notification Toaster which window is focused, so it can skip toasts for the Claude session you're already looking at. Wayland apps can't ask this themselves.",
+  "shell-version": ["45", "46", "47", "48", "49"],
+  "version": 1
+}
