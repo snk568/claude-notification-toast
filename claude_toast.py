@@ -183,6 +183,8 @@ def work_area(root):
 # the keyboard or mouse recently. If anything can't be determined, show the toast.
 AWAY_IDLE_SECONDS = 60
 ALWAYS_FILE = os.path.join(CLAUDE_DIR, "toaster", "always")
+HANDBACK_POLL_MS = 1000
+HANDBACK_DATA = None  # the hook's data while a prompt toast is open
 
 
 def _run(cmd):
@@ -300,15 +302,21 @@ def idle_seconds():
     return int(out) / 1000.0 if out.isdigit() else None
 
 
-def watching_session(data):
-    """True when this session's window is in front and the person is active."""
-    if os.path.exists(ALWAYS_FILE):
+def watching_session(data, strict=False):
+    """True when this session's window is in front and the person is active.
+
+    strict=True answers True only when the focused window is actually known
+    (used while a toast is open, so moving the mouse to the toast can't close it).
+    """
+    if os.path.exists(ALWAYS_FILE) and not strict:
         return False
     idle = idle_seconds()
     if idle is not None and idle >= AWAY_IDLE_SECONDS:
         return False
     front = focused_window()
     if not front:
+        if strict:
+            return False
         # Can't tell which window is in front (e.g. GNOME before the helper is
         # active): go by activity alone. Using the computer = probably watching.
         return idle is not None
@@ -515,9 +523,20 @@ class Panel:
             except OSError:
                 pass
         ax, ay, aw, ah = work_area(self.root)
-        x = ax + aw - w - MARGIN
+        x = ax + MARGIN  # bottom-left, just right of the dock
         y = max(ay + MARGIN, ay + ah - h - MARGIN - offset_below(self.slot))
         self.root.geometry("%dx%d+%d+%d" % (w, h, x, y))
+
+    def _handback_check(self):
+        """You switched to this session's window: close the toast so the prompt
+        shows (and can be answered) in the session itself."""
+        try:
+            if watching_session(HANDBACK_DATA, strict=True):
+                self.finish(None)
+                return
+            self.root.after(HANDBACK_POLL_MS, self._handback_check)
+        except Exception:
+            pass
 
     def _xprop(self, prop, value):
         """Set a property on Tk's top-level X window (the parent of the widget window;
@@ -552,6 +571,8 @@ class Panel:
             self.root.lift()
             if seconds > 0:
                 self.root.after(seconds * 1000, lambda: self.finish(None))
+            if self.interactive and HANDBACK_DATA is not None:
+                self.root.after(HANDBACK_POLL_MS, self._handback_check)
             self.root.mainloop()
         finally:
             if self.slot_path:
@@ -892,6 +913,8 @@ def handle_hook():
     tool = data.get("tool_name") or ""
     tool_input = data.get("tool_input") or {}
     label = session_label(data)
+    global HANDBACK_DATA
+    HANDBACK_DATA = data
 
     if event == "PermissionRequest":
         if tool in ("AskUserQuestion", "ExitPlanMode"):
