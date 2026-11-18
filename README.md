@@ -1,6 +1,6 @@
 # Claude Notification Toaster
 
-Toasts in the bottom-right corner of your screen for every Claude Code session on the machine, in VS Code and in the terminal. You can approve permissions, answer questions and approve plans **on the toast**, without switching to the session.
+Toasts in the bottom-left corner of your screen (next to the dock) for every Claude Code session on the machine, in VS Code and in the terminal. You can approve permissions, answer questions and approve plans **on the toast**, without switching to the session.
 
 Works on **Linux** (X11, and GNOME on Wayland), **Windows** and **macOS**. It needs only Python 3 with Tkinter, which comes with the standard Python installers.
 
@@ -20,7 +20,7 @@ How the toaster knows which window is in front:
 - **GNOME:** `install.py` adds a tiny GNOME Shell extension, `claude-toaster@local`, because GNOME on Wayland doesn't tell apps which window is focused. **Log out and back in once after installing.** Until then the toaster can't see which window is in front, so it goes by activity alone: no toasts while you're using the computer, and toasts once you've been idle for a minute.
 - **Other Linux desktops:** works on X11. On non-GNOME Wayland it can't tell, so toasts always show.
 
-Every toast shows where it came from, for example `api · VS Code · ef56`: the project folder, VS Code or terminal, and the session's short ID. Toasts from several sessions stack upwards from the corner.
+Every toast shows where it came from, for example `api · VS Code · ef56`: the project folder, VS Code or terminal, and the session's short ID. Toasts from several sessions stack upwards from the corner. If you switch to the session while its prompt toast is open, the toast closes by itself and the prompt shows in the session, so you can answer it there.
 
 **Using a toast**
 - **Keyboard:** `1`–`9` picks an option, `↑`/`↓` moves, `Enter` selects and `Esc` cancels. On a permission toast, `Esc` means No.
